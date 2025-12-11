@@ -1,0 +1,320 @@
+﻿Lab de Aprendizaje: Análisis Avanzado de datos OCDS con Excel
+
+
+
+
+Introducción        1
+Empezando con las preguntas        2
+Obteniendo el conjunto de datos        2
+Explorando el conjunto de datos        3
+Transformando el conjunto de datos        9
+Encontrando las respuestas        13
+Presentando los hallazgos        21
+
+
+
+
+Introducción
+Excel es uno de los procesadores de planillas más conocidos: la mayoría de la gente tiene al menos algo de experiencia en su uso. El objetivo de este Lab de Aprendizaje es mostrar cómo se puede utilizar esta herramienta para extraer conocimientos de datos de contrataciones que son publicados usando OCDS y en formato de planilla. 
+Varios publicadores OCDS ya publican sus datos en formato de planilla. Aquí, usaremos los datos publicados por la ONCAE (Oficina Normativa de Contrataciones y Adquisiciones del Estado) de Honduras, en formatos Excel y CSV.
+En las instrucciones y capturas de pantalla que siguen, hemos usado Excel para Microsoft Office 365, pero los pasos deberían ser fácilmente reproducibles en versiones anteriores de Excel. Este Lab también asume que tienes un conocimiento básico de la estructura OCDS y sus bloques; si no, puedes leer el Lab de Aprendizaje de Aprendiendo el Estándar para empezar con OCDS.
+Empezando con las preguntas
+Empecemos por elegir las preguntas que queremos contestar con nuestro conjunto de datos. Las siguientes son dos preguntas comunes relacionadas a las contrataciones públicas:
+1. ¿Qué entidades públicas gastan más?
+2. ¿Qué empresas reciben más dinero de contrataciones públicas?
+El porqué la gente está interesada en el gasto público y en las ganancias del sector privado casi no necesita explicación. Las compañías que ganan más dinero en contrataciones públicas suelen ser objeto de escrutinio por parte de los medios y del público en general, especialmente cuando hay grandes contratos involucrados. Las entidades gubernamentales que gastan más también atraen la atención, porque el impacto de las malas administraciones o la falta de competencia es mayor en los contratos grandes y en estos se encuentran las mejores oportunidades para el ahorro de recursos públicos.
+Obteniendo el conjunto de datos
+La ONCAE publica sus conjuntos de datos abiertos en su página web. Debido al volumen de los datos, el total está dividido en archivos por año y sistema fuente, y estos conjuntos de datos son actualizados de forma diaria.
+Podrás ver que los archivos están divididos en tres categorías, una por cada sistema fuente:
+* HonduCompras 1.0 - Módulo de Difusión de Compras y Contrataciones: HonduCompras es el sistema de contrataciones públicas usado en Honduras, que debería contener la mayor parte de los datos de contrataciones del país.
+* Módulo de Difusión Directa de Contratos: es un módulo de HonduCompras usado para ingresar datos de procesos de contratación que no son administrados originalmente en el sistema. Este módulo está siendo descontinuado por lo que no contiene muchos datos para los años más recientes.
+* Catálogo Electrónico: contiene las órdenes de compra hechas a proveedores contratados en el alcance de un Convenio Marco.
+Elegiremos el archivo para el 2019 de la sección “HonduCompras 1.0 - Módulo de Difusión de Compras y Contrataciones”. Ve al sitio usando tu navegador de preferencia, encuentra la sección y haz clic en el enlace con el texto “[xlsx]” para descargar el archivo:
+  
+
+Explorando el conjunto de datos
+Ahora que tenemos el conjunto de datos, podemos empezar observando los datos. Abre y dale un vistazo a la planilla. Nota que existen varias pestañas:
+  
+
+Como seguramente sabes, OCDS es publicado en formato JSON. JSON representa datos en un formato anidado, lo que facilita la representación de relaciones uno-a-varios (por ejemplo, varios artículos relacionados a una licitación). Para convertir datos JSON a un formato de tabla, necesitamos cargarlos en varias tablas, equivalentes a varias planillas en un libro de Excel. Esto permite representar las relaciones uno-a-varios en los datos al tiempo que reduce el riesgo de duplicar datos, lo que puede suceder si intentamos poner todos los datos en una sola planilla. Aquí tenemos un ejemplo: una licitación que resulta en varias adjudicaciones será representada en dos planillas:
+1. La planilla de releases, que contiene una fila por cada licitación. A continuación hay un extracto de ejemplo de la planilla de releases que muestra dos licitaciones diferentes con diferentes colores de fondo:
+ocid
+	id
+	tender/value/amount
+	ocds-123456-001
+	ocds-123456-001-001
+	80000
+	ocds-123456-002
+	ocds-123456-001-002
+	120000
+	
+
+2. La planilla de adjudicaciones, que incluye una fila por cada adjudicación. El siguiente es un ejemplo que muestra 3 adjudicaciones diferentes - dos adjudicaciones que pertenecen a la primera licitación y una adjudicación relacionada a la segunda licitación:
+ocid
+	id
+	award/id
+	award/value/amount
+	ocds-123456-001
+	ocds-123456-001-001
+	001
+	30000
+	ocds-123456-001
+	ocds-123456-001-001
+	002
+	50000
+	ocds-123456-002
+	ocds-123456-001-002
+	001
+	120000
+	
+
+Esta estrategia permite sumar los valores de las licitaciones en la planilla de releases y los valores de las adjudicaciones en la planilla de adjudicaciones sin ninguna duplicación presente.
+Si necesitamos combinar los datos de las diferentes planillas podemos usar los campos ocid (identificador del proceso de contratación) e id (identificador del release) para unir los datos. Explicaremos cómo hacer esto más adelante en el learning lab.
+Cada planilla representa a una relación uno-a-varios en la estructura JSON (conocido también como array o lista) con un prefijo de 3 letras para indicar la sección padre (o etapa en el proceso de contratación) al cual pertenece el array. Este prefijo hace referencia al nombre en inglés de la sección padre o etapa. Por ejemplo, pueden haber varios artículos asociados a cada adjudicación, por lo que la planilla “awa_items” (por el inglés award) contiene una lista de artículos con una referencia a la adjudicación a la cual pertenecen.
+Para responder a las preguntas propuestas al comienzo de este Lab, necesitamos primero identificar qué secciones de OCDS usaremos. Dado que queremos enfocarnos en gastos, deberíamos comenzar por examinar la planilla de contratos (contracts):
+  
+
+Si las columnas son muy angostas, expándelas para poder leer las cabeceras de las columnas con claridad así como se muestra en la imagen anterior. Nota que los nombres de las columnas representan la ubicación de los campos en la estructura JSON. ¿Y qué significan los ceros en algunos nombres? Estos sirven como un recordatorio de que la sección de contratos en OCDS es un array, y que pueden haber varios contratos que resultan de un solo proceso de contratación. El elemento a la derecha del /0/ es el nombre del array (“contracts” en este caso) y los elementos a la derecha del /0/ son las propiedades (por ejemplo, los títulos -title- de cada contrato). Los número se utilizan para representar la posición del elemento en el array, por ejemplo múltiples contratos relacionados a un solo proceso de contratación podrían ser representados en una sola fila:
+ocid
+	id
+	contracts/0/title
+	contracts/1/title
+	contracts/2/title
+	ocds-123456-001
+	ocds-123456-001-001
+	IT consultancy - scoping stage
+	IT consultancy - implementation stage
+	IT consultancy - maintenance stage
+	
+
+En nuestro caso, ya que sólo vemos ceros en los nombres (y no números subsecuentes), significa que cada fila en la planilla representa un solo contrato, por ejemplo:
+ocid
+	id
+	contracts/0/title
+	ocds-123456-001
+	ocds-123456-001-001
+	IT consultancy - scoping stage
+	ocds-123456-001
+	ocds-123456-001-001
+	IT consultancy - implementation stage
+	ocds-123456-001
+	ocds-123456-001-001
+	IT consultancy - maintenance stage
+	
+
+Necesitamos realizar algunas comprobaciones por todos los campos que usaremos para contestar nuestras preguntas, las cuales repetimos aquí:
+3. ¿Qué entidades públicas gastan más?
+4. ¿Qué empresas reciben más dinero de contrataciones públicas?
+Estamos interesados en los valores de los contratos, así que empezaremos con las columnas de valores (las que empiezan con contracts/0/value): verifica que no existen valores omitidos o ceros, y que todos los montos estén asociados con su moneda correspondiente. En general, también deberíamos verificar las columnas de estado de los objetos que estamos observando, ya que podemos querer excluir contratos pendientes o cancelados de nuestro análisis. En el caso de Honduras, el estado del contrato no se publica por lo que usaremos todos los contratos del conjunto. Una forma fácil para verificar si hay campos vacíos es agregando un filtro para los campos (columnas). Selecciona cualquiera de las cabeceras de columna y ve al menú Datos, luego haz clic en el botón Filtro:
+  
+
+Ahora verás botones de filtro en el lado derecho de cada cabecera. Elige uno y haz clic en él, y verás un menú como en la imagen de abajo. Ve al final de la lista y si no existe ninguna opción “(Vacío)” al final, significa que no hay valores ausentes.
+  
+
+Para valores numéricos, necesitarás verificar también que no existen ceros (“0”) entre las opciones.
+También sería bueno hacer una verificación rápida de los valores más altos en la planilla, por si existen problemas de calidad de datos en los que se ingresan números altos por error. Puedes usar el método mostrado anteriormente para hacer esto.
+En esta etapa, es útil dar un formato numérico a los valores, para que sean más fáciles de implementar en los resúmenes que generaremos más adelante. Selecciona la columna contracts/0/value/amount y aplica el formato de número localizando la sección de Número en el menú de Inicio como se muestra en la imagen de abajo y seleccionando la opción Estilo millares (mostrado como un ícono que contiene “000”). Recuerda que podemos tener valores con diferentes monedas en la planilla, por lo cual es mejor no aplicar formatos de moneda.
+  
+
+Ahora, ve a la pestaña de proveedores de contratos (llamada con_suppliers). Como en la planilla anterior, verifica que no hay identificadores o nombres ausentes para los proveedores (en las columnas contracts/0/suppliers/0/id y contracts/0/suppliers/0/name). Por último, vuelve a la pestaña de contracts y verifica las columnas del comprador también (que empiezan con contracts/0/buyer).
+Hablando de compradores, tomaremos un pequeño desvío para explicar el uso de la extensión memberOf en los datos de Honduras. Las extensiones son un mecanismo que los publicadores pueden usar para incluir datos que no están especificados por OCDS. Puedes leer más sobre extensiones en la documentación del estándar. Se utiliza memberOf para representar jerarquías de organizaciones dentro del bloque de parties (partes). En Honduras, las unidades u oficinas dentro de las entidades estatales hacen el papel de compradores en el proceso de contratación, por lo que los publicadores usan esta extensión para incluir en los datos a las entidades padre a las que estas unidades u oficinas compradoras pertenecen. Más abajo hay un ejemplo de cómo lucen los datos que usan esta extensión:
+{
+ "parties": [
+   {
+     "roles": ["buyer"], 
+     "id": "MrMgGe", 
+     "name": "Secretaría de Seguridad"
+   }, 
+   {
+     "memberOf": [
+       {
+         "id": "MrMgGe", 
+         "name": "Secretaría de Seguridad"
+       }
+     ], 
+     "roles": ["buyer"],  
+     "id": "mrY1dr-MrMgGe", 
+     "name": "Unidad Central"
+   }
+ ]
+}
+	
+
+La Unidad Central es la “organización” referenciada cada vez que un comprador es mencionado en el proceso de contratación. Es posible que ya hayas notado que el nombre del departamento por sí solo no es muy informativo, y es por eso que los publicadores incluyen la información de sus organizaciones padre. Esta información jerárquica también puede ser útil si existen unidades u oficinas particulares que gastan más que otras, o que son responsables de la mayor cantidad del gasto en una organización.
+Ve a la pestaña par_memberOf ahora y observa los datos, y compara el ejemplo anterior con los datos de la planilla:
+  
+
+Luego, sabes lo que tienes que hacer: verifica que no existan valores ausentes para los identificadores (id) y nombres de las organizaciones padre.
+Transformando el conjunto de datos
+El siguiente paso es unir la información de todas las pestañas que hemos visto en una sola planilla. La manera más fácil de hacer esto es trayendo las columnas a utilizar desde otras planillas a la planilla de contratos (contracts), así que hagamos esto.
+La función BUSCARV (VLOOKUP en otras versiones de Excel) será nuestra herramienta principal para esta tarea. BUSCARV permite buscar y obtener datos desde un conjunto de celdas, usando la columna ubicada en el extremo izquierdo como un índice de búsqueda. La función tiene esta sintaxis:
+BUSCARV(valor_buscado, matriz_buscar_en, indicador_columnas, [ordenado])
+Donde:
+* valor_buscado es el valor o celda que usamos como clave de búsqueda,
+* matriz_buscar_en es el conjunto de celdas que contiene el índice de búsqueda y valores,
+* indicador_columnas indica la posición relativa de la columna de la cual queremos obtener datos, y
+* ordenado (o rango)  es un parámetro opcional que deshabilita la búsqueda de resultados exactos.
+Veamos la función BUSCARV en acción para entender cómo funciona. Ve a la pestaña de contracts de nuevo, e inserta una nueva columna al lado derecho de la columna contracts/0/value/currency. Puedes agregar un nombre apropiado para la nueva columna (como contracts/0/suppliers/0/id). Ahora, copia la fórmula más abajo y pégala en la segunda fila bajo el título de la columna:
+=BUSCARV(C2;con_suppliers!$C:$D;2;FALSO)
+  
+
+Presiona Enter (o Intro) y verás que la celda se llenará con un identificador de la pestaña con_suppliers. Repasemos los parámetros otra vez para explicar los valores que elegimos:
+
+
+
+
+
+
+  
+
+Si tienes algún inconveniente usando BUSCARV, esta página tiene algunos consejos para resolver problemas comunes con esta función.
+Hay una advertencia que debemos hacer antes de continuar. Sabemos que los identificadores de contratos son únicos para este conjunto de datos, porque el publicador utiliza identificadores internos únicos para cada contrato; pero el estándar no requiere que los identificadores de contrato sean únicos para el conjunto de datos completo. Si deseas reproducir estas instrucciones con otro conjunto de datos, podrías necesitar tomar pasos adicionales, como crear un identificador intermedio compuesto por el identificador del contrato, el id del release y el OCID para utilizarlo con BUSCARV.
+Ahora, copia la fórmula al resto de la nueva columna hasta la última fila con datos usando el controlador de relleno (aquí hay una guía si no sabes qué es el controlador de relleno). Ahora nuestra planilla debería lucir como en la imagen de abajo (hemos seleccionado la nueva columna en la imagen para resaltarla):
+  
+
+Puedes usar BUSCARV otra vez para obtener los nombres de los proveedores de la pestaña con_suppliers. Sólo que, en lugar de usar las columnas contracts/0/id como valor de búsqueda e índice, usa la columna contracts/0/suppliers/0/id de la planilla con_suppliers como índice y la nueva columna que hemos creado en la planilla contracts como clave de búsqueda. Explicaremos mejor esto en la sección siguiente.
+Necesitamos dar un paso más antes de sumarizar la información de gastos. ¿Recuerdas que los nombres de los compradores se refieren a unidades u oficinas de entidades gubernamentales? Como hemos dicho, estos nombres no son muy informativos, incluso podemos estar interesados en los gastos a nivel de entidades solamente. Usa lo que has aprendido de los pasos anteriores y obtiene los nombres de las entidades padre de la pestaña par_memberOf (columna parties/0/memberOf/0/name) a la planilla contracts, en una nueva columna al lado de la columna que contiene el nombre del proveedor. Usa la columna de identificador de comprador (contracts/0/buyer/id) como clave de búsqueda y la columna de identificador de parte (parties/0/id) de la planilla par_memberOf como el índice de búsqueda. Aquí hay una pista: ya que las columnas parties/0/id y parties/0/memberOf/0/name no se encuentran lado a lado en la planilla par_memberOf, necesitarás seleccionar un rango más grande para el parámetro matriz_buscar_en (de las columnas C a E en la planilla par_memberOf que se muestra en la imagen abajo):
+  
+
+Y usa “3” como valor para el parámetro indicador_columnas. Ahora sabes por qué el parámetro matriz_buscar_en puede incluir más de dos columnas, y por qué BUSCARV necesita el parámetro indicador_columnas.
+Al final, tus nuevas columnas deberían lucir similares a las columnas J, K y L de la figura de abajo:
+  
+
+Revisa los valores de la columna contracts/0/buyer/name, y notarás que el nombre Unidad Central es un nombre frecuente, utilizado por varias entidades diferentes. Esto demuestra que utilizar nombres de unidades u oficinas por sí solas no es una buena idea.
+Encontrando las respuestas
+Por fin hemos llegado al punto de encontrar las respuestas. 
+En resumen, lo que necesitamos para contestar nuestras preguntas es listar las sumas de los valores de los contratos por compradores y vendedores, y ordenar cada lista por valor en orden descendente. Ya tenemos todas las columnas que necesitamos en una sola planilla (puedes descargar una planilla con todos los pasos que seguimos aquí si has tenido inconvenientes), así que continuemos creando una tabla dinámica (también conocida como tabla pivot) para realizar las sumas. Si nunca has oído sobre las tablas dinámicas, debes saber que esta es una poderosa herramienta en los procesadores de planillas que permite realizar sumarizaciones simples y complejas sobre los datos disponibles en una sola planilla.
+Empezaremos creando la tabla de compradores. Para crear una tabla dinámica puedes incluir todas las columnas disponibles en la planilla, pero aquí incluiremos sólo las columnas que necesitamos. En la planilla de contracts, selecciona las siguientes columnas:
+* contracts/0/buyer/name
+* contracts/0/value/amount
+* contracts/0/value/currency
+* y nuestras nuevas columnas; de aquí en adelante, nos referiremos a estas columnas con los mismos nombres usados en sus planillas originales (puedes cambiar estos nombres si te parecen muy largos):
+   * contracts/0/suppliers/0/id
+   * contracts/0/suppliers/0/name
+   * parties/0/memberOf/0/name
+Si estas columnas no son contiguas, selecciona un rango que incluya todas las columnas.
+Luego ve al menú “Insertar” y haz clic en el botón “Tabla dinámica”:
+  
+
+Puedes ignorar las opciones del cuadro de diálogo y hacer clic en Aceptar. Excel creará una nueva planilla y abrirá un panel a la derecha con las opciones de la tabla dinámica. Arrastra y suelta las columnas de la lista en el panel dentro de las siguientes áreas:
+* Filtros: contracts/0/value/currency
+* Filas: parties/0/memberOf/0/name
+* Valores: contracts/0/value/amount
+El panel derecho debería lucir así:
+  
+
+A medida que arrastras y sueltas, verás que los componentes de la tabla dinámica empiezan a aparecer. Cuando termines, la tabla debería lucir similar a la imagen:
+  
+
+Consejo: si los nombres de los compradores son demasiado largos y sólo te dejan ver una sola columna en tu ventana de Excel, puedes modificar el ancho haciendo clic derecho sobre la cabecera de la columna y seleccionar la opción “Ancho de columna...”. También puedes usar la opción “Ajustar texto” del menú de Inicio sobre esta columna, para prevenir que se expanda demasiado cada vez que modificas la tabla dinámica.
+Para ordenar los compradores por valor, selecciona cualquier celda de la columna de valores (vista como “Suma de contracts/0/value/amount” en la imagen anterior), ve al menú Datos, y haz clic en el botón de Ordenar:
+  
+
+En el cuadro de diálogo, selecciona la opción “De mayor a menor” y luego haz clic en Aceptar. Ahora, los compradores con los mayores gastos aparecerán al inicio de la tabla.
+Verás que Excel ha añadido un filtro de moneda en la parte superior de la planilla. Usa este filtro para seleccionar “HNL”, el código correspondiente a la moneda nacional de Honduras, la Lempira. Como ya te imaginarás, necesitas establecer este filtro para analizar los datos, ya que no deberías trabajar con sumas de montos que están en diferentes monedas. Notarás también que hay pocos contratos en dólares estadounidenses (USD), por lo que podrías querer trabajar con los contratos en Lempiras solamente. Otra solución es arrastrar y soltar el campo contracts/0/value/currency en la sección de “Columnas” del cuadro de diálogo de Campos de tabla dinámica, para mostrar los contratos en HNL y USD en columnas separadas.
+Por último, no necesitaremos una lista larga de compradores. Podemos cortar esta lista usando el filtro de Diez mejores (o Top 10) de Excel: en la cabecera de la tabla dinámica, haz clic en el botón con forma de flecha ubicado a la derecha de la columna con el nombre de “Etiquetas de fila”. Aparecerá un menú contextual, ve a la opción “Filtros de valor” y luego a la opción “Diez mejores…”. Ve la figura de abajo:
+  
+
+En el cuadro de diálogo, puedes elegir el número de filas que mostrará la tabla (por defecto, 10) y haz clic en Aceptar. Siéntete en libertad de probar diferentes números de filas: podrías encontrar algo que llame la atención más allá de las 10 filas.
+Tenemos una tarea adicional para ti: ve al panel de Campos de Tabla dinámica e incluye la columna contracts/0/buyer/name en la sección de Filas. Intenta ordenar esta columna por valor. Recuerda que puedes usar el panel de la derecha para agregar y borrar campos en cualquier momento.
+Puedes seguir los mismos pasos para generar una tabla dinámica con los datos de proveedores. El panel de Campos de Tabla dinámica debería lucir parecido a la imagen de abajo:
+  
+
+Y la tabla dinámica debería lucir así:
+  
+
+En el caso de los proveedores, hay una cuestión que debe ser explicada. Un problema común de calidad de datos es la duplicación de entidades que se da a causa de errores de tipeo, diferencias en deletreo o por el uso de abreviaciones; en nuestro caso, puede suceder con nombres de proveedores. Los orígenes pueden ser varios y en muchos casos esto no puede evitarse totalmente, pero la buena noticia es que estamos trabajando con datos OCDS por lo que tenemos acceso a identificadores.
+Pero trabajar con identificadores solamente sería difícil. ¿Puedes imaginar cómo sería ver identificadores en lugar de nombres en nuestras tablas dinámicas? Pero en realidad, ya hemos resuelto este problema sin mencionarlo antes. Honduras publica identificadores únicos (parties/id) para cada proveedor, ya sea mediante la unión del esquema de identificaciones más el identificador ({identifier.scheme}-{identifier.id}) o generando una versión codificada del nombre del proveedor. Nota que el estándar no obliga a la utilización de identificadores únicos por participante, por lo que esta opción puede no ser aplicable para otros publicadores.
+Recuerda que antes, usamos los identificadores de proveedor como claves de búsqueda para incluir nombres de proveedores en la pestaña de contracts. Hemos hecho esto para tomar ventaja de una de las características de BUSCARV: esta función retorna la primera ocurrencia de la clave de búsqueda cuando el parámetro ordenado es omitido o establecido a FALSO. Por ejemplo, dada la siguiente tabla:
+id
+	nombre
+	1
+	manzana
+	1
+	naranja
+	2
+	piña
+	
+
+Si usamos BUSCARV como hemos explicado antes para obtener la fruta con id=1, obtendremos “manzana” todas las veces que usemos la función, porque BUSCARV detendrá la búsqueda después de encontrar la primera coincidencia.
+Hay que considerar que la primera coincidencia puede no ser el mejor nombre disponible en el conjunto de datos. Por ejemplo, la tabla podría contener estos datos:
+
+
+id
+	name
+	1
+	manazna
+	1
+	manzana
+	2
+	piña
+	
+
+Usando BUSCARV obtendremos una versión de “manzana” con un error de tipeo, cuando de hecho tenemos el nombre escrito correctamente disponible más abajo. De la misma manera, usando BUSCARV podríamos obtener versiones más cortas de los nombres de proveedores, o acrónimos o abreviaciones cuando los nombres completos están disponibles. En nuestro caso, notarás que los nombres son lo suficientemente claros y que no tienen problemas evidentes (como deletreos incorrectos o nombres ausentes), por lo que esto no debería ser un problema. Veamos un ejemplo con nuestros propios datos para explicar mejor. La imagen de abajo nos muestra una sección de los proveedores disponibles en la pestaña con_suppliers:
+  
+
+Obtuvimos esta captura de pantalla usando un filtro en las cabeceras de la pestaña con_suppliers, y ordenando la columna contracts/0/suppliers/0/id. Como puedes ver, hay dos nombres diferentes disponibles para el proveedor con el identificador HN-RTN-05019003081268:
+* Implementos de Laboratorio, Sociedad de Responsabilidad Limitada de Capital Variable "IMLAB S. DE R.L. DE C.V.
+* IMLAB S de R.L. de C.V.
+Cuando usamos BUSCARV, no podemos estar seguros de qué nombre será incluido en la planilla contracts, porque no sabemos cuál aparece primero en la lista. El primer nombre que presentamos es más informativo, ya que empieza con el texto “Implementos de Laboratorio”, mientras que el segundo omite esta descripción. Pero para un análisis inicial y para presentaciones, el segundo nombre es lo suficientemente útil.
+Necesitas entender todo esto por dos razones: 1. para que puedas utilizar esta solución si quieres analizar otro conjunto de datos (y se utilizan identificadores únicos para proveedores) y 2. para que sepas que puedes encontrar diferentes nombres para los mismos proveedores en la planilla con_suppliers. En casos como el ejemplo anterior, podría ser útil buscar los diferentes nombres que pueden encontrarse en el conjunto de datos, aunque probablemente necesitarás esto sólo cuando quieras estudiar casos particulares.
+
+
+Presentando los hallazgos
+Las tablas dinámicas pueden ser lo suficientemente buenas para mostrar los Top 10 de proveedores y compradores (y para ubicar casos de análisis potenciales), pero podemos querer usar algunas visualizaciones para hacer los datos más fáciles de entender y para comunicar nuestros hallazgos a otros. Experimentemos con algunas de estas visualizaciones de los datos que se obtuvieron en la tabla dinámica de Compradores. 
+Podemos empezar con un clásico gráfico circular. Primero, quita el filtro de Diez mejores de la tabla dinámica, de otra manera la gráfica no se mostrará correctamente Puede quitar el filtro al hacer click en el menú de flecha en el lado derecho del encabezado de columna "Etiquetas de fila" en el lado derecho del encabezado de columna “Etiquetas de fila”, vaya a “Filtros de Valor” y seleccione “Borrar Filtros”. Después, seleccione cualquier celda en la tabla dinámica, y vaya al menú Insertar. En la sección “Gráficos”, haga clic en el botón que muestra una gráfica circular, y aparecerá el menú con las opciones de gráficas. Seleccione la primera opción en la sección “Gráfico 2D”: 
+  
+
+Deberías obtener una gráfica similar a esta: 
+  
+
+Hay que mejorar este gráfico. Primero, hay que quitar todos los botones dinámicos: con el gráfico seleccionado, ve al menú “Análisis de gráfico dinámico” y encuentra la opción “Botones de Campo”. Haz clic en la opción, y en el menú se presentará la siguiente imagen. Seleccione la opción “Ocultar todos”
+  
+
+Ahora puedes ver que hay más espacio disponible en el gráfico. Puedes añadir el título que quieras: haz doble clic al título de la gráfica para editarlo. Puedes jugar con el tamaño de la gráfica también, al expandir el ancho, puede ser que la gráfica mostrará más leyendas.
+Puede haber notado que este tipo de gráfica no es muy buena para mostrar información detallada sobre cada comprador, pero puede ser útil para enfocarse en los compradores con el gasto más alto. Digamos que queremos enfocarnos en el hecho de que la Secretaría de Salud Pública tiene casi un cuarto del gasto en el 2019 (al ser el Ministerio de Salud esto no es muy sorprendente). Podemos modificar el gráfico para atraer atención en esa porción particular.
+Seleccione el gráfico y vaya al menú Formato: este debe aparecer cuando selecciona el gráfico. Después, encuentra la sección “Selección actual” en el lado izquierdo del menú del panel, y haz clic en el botón “Aplicar formato a la selección” Un panel llamado “Formato del área de gráfico” debe aparecer en el lado derecho de la hoja de cálculo.
+  
+
+Consejo: Si todavía ves el panel “Campos de tabla dinámica” puedes cerrarlo para que no ocupe espacio en la pantalla. Si quiere abrirlo después, seleccione el gráfico, vaya al menú “Análisis de tabla dinámica” y haz clic en el botón “Mostrar”, luego “Lista de Campos” en el lado derecho del panel. 
+Ahora encuentra el menú “Opciones de gráfico” en el panel derecho, y haga clic en la pequeña flecha verde que se encuentra a un lado. En el menú que se mostrará, seleccione la opción “Serie “Total””. Abajo, en la etiqueta “Relleno y línea” (con el icono de pintura), puede ver las secciones “Relleno” y “Borde”. Expande la sección “Borde” y seleccione la opción “Sin línea”. 
+
+
+  
+
+Las áreas blancas entre las porciones del gráfico circular se ocultarán. Ahora, selecciona la porción Secretaría de Salud Pública en el gráfico (puedes necesitas hacer clic dos veces para seleccionar sólo esta porción; revise que los puntos azules están en esta porción del círculo únicamente) y ve al menú “Opciones de serie” en el panel lateral (el que muestra el icono con barras). 
+  
+
+Encuentra la opción “Sección de puntos” al final e intenta distintos valores. Podrás ver que la porción del círculo se empieza a separar del resto. Puedes dejar el valor en el 10% como en la imagen de arriba. 
+Ahora, intentemos enfatizar esta porción aún más añadiendo un borde. Regresa al menú “Relleno y línea” y expande la sección “Borde”, si esta no se puede ver aún. Selecciona la opción “Línea sólida” y escoja el color de su preferencia; en el ejemplo actual, ya que nuestra porción es azul, escogimos un color azul más oscuro para el borde.
+Finalmente, intentemos agregar etiquetas de datos. Con la porción individual del círculo todavía seleccionada, vaya al menú “Diseño” y haga clic en el botón “Agregar elemento de gráfica” en el lado izquierdo del panel de menú. Escoja “Etiquetas de datos” y luego “Llamada de datos”. Puede ver una etiqueta única para la porción del círculo. La etiqueta de datos incluye el nombre del comprador por defecto; para quitar el nombre y conservar sólo el porcentaje, seleccione la etiqueta haciendo clic dos veces (haga clic una vez y la etiqueta estará rodeada de pequeños círculos azules, vuelva a hacer clic, y la etiqueta estará rodeada de pequeños círculos blancos). Vaya a la pestaña “Opciones de etiqueta” en el panel derecho (el ícono de barras) y quite la opción “Nombre de categoría”. 
+Ahora tenemos una sola etiqueta, pero podemos agregar algunas más para que la porción se compare con las siguientes de una forma más fácil. Al mover los componentes de la gráfica un poco, y al modificar el tamaño de la letra de algunos elementos, la gráfica se ve así: 
+  
+
+Ahora otra tarea para tí: este gráfico podría verse mejor al incluir los nombres de las etiquetas de los datos y esconder las leyendas en el lado derecho. ¡Inténtalo!
+  
+
+Si prefieres mostrar y comparar montos, una gráfica de barras es una mejor opción. Intentemos esa visualización ahora, pero primero, si quiere guardar la gráfica anterior, copie la pestaña en la que está trabajando. Cualquier edición a la tabla dinámica va a modificar esta gráfica.
+Comienza aplicando el filtro Diez mejores nuevamente a la tabla dinámica y elige el límite que prefiera; aquí nos quedaremos con las 10 primeras. Luego, con cualquier celda de la tabla dinámica seleccionada, ve a la pestaña Insertar y haz clic en el icono de barras como se ve en la imagen a continuación. Aparecerá un menú; elija la primera opción en la sección "Barra 2D".
+
+
+  
+
+Notarás que Excel invierte la clasificación en la tabla dinámica; en la tabla dinámica, los valores se mostrarán de mayor a menor desde arriba, y el gráfico de barras mostrará los valores más grandes en la parte inferior. Si desea ver las cantidades más grandes en la parte superior, puede invertir la clasificación de la tabla dinámica (vuelva atrás en el Lab si necesita recordar cómo establecer la clasificación de la tabla). O mejor, cambia las siguientes opciones de gráfico: selecciona las etiquetas del eje Y en el gráfico (haz clic en cualquier etiqueta una o dos veces y verá el cuadro de selección alrededor de todas las etiquetas del eje Y) y el panel lateral debe mostrar el título "Dar formato a eje". Ve a la última pestaña (titulada “Opciones de eje” también, con un icono con barras) y haz clic en el título de la sección “Opciones de eje” para mostrar las opciones. Ve la siguiente imagen:
+  
+
+En la línea "El eje horizontal cruza", selecciona la opción "En la categoría máxima" y marque la opción "Categorías en orden inverso". Ahora deberías ver las barras ordenadas de mayor a menor en el gráfico.
+Retira los botones de tabla dinámica como en la tabla anterior. El gráfico se verá mucho mejor, pero hay algunas mejoras que aún podemos hacer. Cambiemos las etiquetas del eje X para que los valores sean más fáciles de leer. Haz clic en cualquiera de las etiquetas del eje X y el título del panel lateral derecho debería cambiar a "Dar formato a eje". Luego ve a la pestaña "Opciones de eje" (la última, con el icono de barras) y haz clic en "Opciones de eje" para mostrar la sección. Localiza la opción "Unidades de visualización" y configúrala en "Millones". Los números en el eje X cambiarán y aparecerá una etiqueta con la palabra "Millones". Ten en cuenta que puedes mover esta etiqueta, si no te gusta su posición original en el gráfico.
+
+
+  
+
+También podemos aumentar el tamaño de las barras. Haz clic en cualquiera de las barras y ve a la pestaña "Opciones de serie" en el panel lateral (con el icono de barras). Localiza la opción "Ancho del rango" y disminuye su valor. A medida que lo haces, notará que aumentará el tamaño de las barras. Elige un valor que te parezca adecuado. Por último, elimina la leyenda "Total" en el lado derecho del panel (selecciona la etiqueta y presiona la tecla "Eliminar").
+Hasta este punto, nuestra gráfica se ve así:
+  
+
+Una última tarea para tí: Añade las cantidades a cada barra como etiquetas de datos y dales el formato que quieras. Aquí hay un ejemplo de cómo se puede ver el resultado final: 
+  
+
+Es importante que sepas que no necesitas gráficos sofisticados ni herramientas gráficas avanzadas para demostrar tus hallazgos. Lo que hemos visto en esta sección es sólo una demostración de lo que puede hacer con Excel (y con los datos de OCDS, por supuesto), y sólo hemos visto dos tipos de gráficos de los varios incluidos en el programa. Hemos utilizado los datos de nuestros compradores para estos gráficos, por lo que depende de tí ver qué puedes hacer con los datos de proveedores.
+Esperamos que puedas aplicar lo que has aprendido aquí en tus propias investigaciones. Si los datos que desea utilizar no se publican en formato de hoja de cálculo, puede consultar la herramienta Flatten Tool para OCDS o comunicarse con el servicio de Helpdesk de OCDS (data@open-contracting.org). ¡Buena suerte!

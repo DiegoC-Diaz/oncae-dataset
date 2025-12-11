@@ -1,0 +1,205 @@
+{
+  "ocidCompra": {
+    "descripcion": "OCID (Open Contracting ID) - Identificador único global del proceso de contratación según el estándar OCDS",
+    "tipo_ocds": "Identificador",
+    "etapa": "Todas",
+    "ejemplo": "ocds-123456-001-001",
+    "uso": "Clave primaria para relacionar todas las etapas del proceso"
+  },
+  "idCompra": {
+    "descripcion": "Identificador interno del proceso de compra/contratación en el sistema HonduCompras",
+    "tipo_ocds": "Identificador",
+    "etapa": "Contract",
+    "uso": "Identificador secundario para referencias internas"
+  },
+  "tenderID": {
+    "descripcion": "Identificador único de la licitación (tender). La licitación es la etapa donde se publica la convocatoria y se reciben ofertas",
+    "tipo_ocds": "Identificador",
+    "etapa": "Tender",
+    "uso": "Identificar y agrupar registros relacionados a la misma licitación"
+  },
+  "tenderStatus": {
+    "descripcion": "Estado actual de la licitación. Valores: complete (completada), cancelled (cancelada), unsuccessful (fallida)",
+    "tipo_ocds": "Estado",
+    "etapa": "Tender",
+    "valores_posibles": [
+      "complete",
+      "cancelled",
+      "unsuccessful"
+    ],
+    "uso": "Filtrar licitaciones por estado"
+  },
+  "tenderStartDate": {
+    "descripcion": "Fecha y hora de inicio del proceso de licitación (publicación de la convocatoria)",
+    "tipo_ocds": "Fecha",
+    "etapa": "Tender",
+    "formato": "ISO 8601 con zona horaria",
+    "uso": "Análisis temporal, calcular duración de licitaciones"
+  },
+  "tenderEndDate": {
+    "descripcion": "Fecha y hora de cierre del proceso de licitación (último momento para recibir ofertas)",
+    "tipo_ocds": "Fecha",
+    "etapa": "Tender",
+    "formato": "ISO 8601 con zona horaria",
+    "uso": "Análisis temporal, calcular duración de licitaciones"
+  },
+  "enquiryStartDate": {
+    "descripcion": "Fecha de inicio del período de consultas/preparación, donde los proveedores pueden hacer preguntas sobre la licitación",
+    "tipo_ocds": "Fecha",
+    "etapa": "Tender",
+    "formato": "ISO 8601 con zona horaria",
+    "uso": "Análisis del proceso de preparación"
+  },
+  "enquiryEndDate": {
+    "descripcion": "Fecha de fin del período de consultas/preparación",
+    "tipo_ocds": "Fecha",
+    "etapa": "Tender",
+    "formato": "ISO 8601 con zona horaria",
+    "uso": "Análisis del proceso de preparación"
+  },
+  "procurementMethod": {
+    "descripcion": "Método de contratación utilizado. Valores: open (abierto), selective (selectivo), limited (limitado), direct (directo)",
+    "tipo_ocds": "Método",
+    "etapa": "Tender",
+    "valores_posibles": [
+      "open",
+      "selective",
+      "limited",
+      "direct"
+    ],
+    "uso": "Clasificar procesos por tipo de método"
+  },
+  "procurementMethodDetails": {
+    "descripcion": "Detalles específicos del método de contratación según la normativa hondureña",
+    "tipo_ocds": "Método",
+    "etapa": "Tender",
+    "uso": "Clasificación más detallada del tipo de compra"
+  },
+  "awardsID": {
+    "descripcion": "Identificador único de la adjudicación (award). La adjudicación es la etapa donde se selecciona al proveedor ganador",
+    "tipo_ocds": "Identificador",
+    "etapa": "Award",
+    "uso": "Identificar adjudicaciones específicas"
+  },
+  "dateCompra": {
+    "descripcion": "Fecha y hora de la compra/contrato. Representa cuando se formalizó el contrato con el proveedor",
+    "tipo_ocds": "Fecha",
+    "etapa": "Contract",
+    "formato": "ISO 8601 con zona horaria",
+    "uso": "Análisis temporal de contratos, identificar tendencias mensuales/anuales"
+  },
+  "buyerID": {
+    "descripcion": "Identificador único de la entidad compradora (buyer) - organización gubernamental que realiza la compra",
+    "tipo_ocds": "Parte (Party)",
+    "etapa": "Todas",
+    "rol": "buyer",
+    "uso": "Agrupar y analizar gastos por entidad compradora"
+  },
+  "nameBuyer": {
+    "descripcion": "Nombre completo de la entidad compradora (organización gubernamental)",
+    "tipo_ocds": "Parte (Party)",
+    "etapa": "Todas",
+    "rol": "buyer",
+    "uso": "Identificación legible de compradores, análisis de gasto por entidad"
+  },
+  "idUnidadBuyer": {
+    "descripcion": "Identificador de la unidad u oficina específica dentro de la entidad compradora. Usa la extensión memberOf de OCDS",
+    "tipo_ocds": "Parte (Party) - Extensión memberOf",
+    "etapa": "Todas",
+    "rol": "buyer",
+    "uso": "Análisis granular de gastos a nivel de unidad/oficina"
+  },
+  "nameUnidadBuyer": {
+    "descripcion": "Nombre de la unidad u oficina específica dentro de la entidad compradora",
+    "tipo_ocds": "Parte (Party) - Extensión memberOf",
+    "etapa": "Todas",
+    "rol": "buyer",
+    "uso": "Identificación de unidades específicas, análisis de gasto por unidad"
+  },
+  "nameProcuringEntity": {
+    "descripcion": "Nombre de la entidad que gestiona el proceso de contratación (puede ser diferente del comprador final)",
+    "tipo_ocds": "Parte (Party)",
+    "etapa": "Tender",
+    "rol": "procuringEntity",
+    "uso": "Identificar entidades que gestionan procesos de contratación"
+  },
+  "idSupplier": {
+    "descripcion": "Identificador único del proveedor/contratista. En Honduras, generalmente formato HN-RTN-{número}",
+    "tipo_ocds": "Parte (Party)",
+    "etapa": "Award, Contract",
+    "rol": "supplier",
+    "uso": "Agrupar contratos por proveedor, análisis de concentración de proveedores"
+  },
+  "nameSupplier": {
+    "descripcion": "Nombre completo o razón social del proveedor/contratista",
+    "tipo_ocds": "Parte (Party)",
+    "etapa": "Award, Contract",
+    "rol": "supplier",
+    "uso": "Identificación legible de proveedores, análisis de proveedores más frecuentes"
+  },
+  "itemID": {
+    "descripcion": "Identificador único del artículo/item dentro del contrato. Cada contrato puede tener múltiples artículos",
+    "tipo_ocds": "Item",
+    "etapa": "Tender, Award, Contract",
+    "uso": "Identificar artículos específicos"
+  },
+  "descriptionItem": {
+    "descripcion": "Descripción detallada del artículo/item que se está comprando en la licitación",
+    "tipo_ocds": "Item",
+    "etapa": "Tender",
+    "uso": "Análisis de tipos de productos/servicios más comprados"
+  },
+  "descriptionItemCompra": {
+    "descripcion": "Descripción del artículo/item en el momento de la compra/contrato (puede diferir de la descripción en la licitación)",
+    "tipo_ocds": "Item",
+    "etapa": "Contract",
+    "uso": "Comparar descripciones entre licitación y contrato"
+  },
+  "quantityItem": {
+    "descripcion": "Cantidad del artículo/item especificada en la licitación",
+    "tipo_ocds": "Item",
+    "etapa": "Tender",
+    "tipo_dato": "Integer",
+    "uso": "Análisis de volúmenes de compra"
+  },
+  "itemQuantityCompra": {
+    "descripcion": "Cantidad del artículo/item en el momento de la compra/contrato (puede diferir de la cantidad en la licitación)",
+    "tipo_ocds": "Item",
+    "etapa": "Contract",
+    "tipo_dato": "Integer",
+    "uso": "Comparar cantidades entre licitación y contrato, análisis de modificaciones"
+  },
+  "unitItem": {
+    "descripcion": "Unidad de medida del artículo/item (ej: unidad, kilogramo, litro, servicio)",
+    "tipo_ocds": "Item",
+    "etapa": "Tender, Award, Contract",
+    "uso": "Normalización de cantidades, análisis por tipo de unidad"
+  },
+  "priceItemCompra": {
+    "descripcion": "Precio unitario del artículo/item en el momento de la compra/contrato",
+    "tipo_ocds": "Item - Value",
+    "etapa": "Contract",
+    "tipo_dato": "Float",
+    "problema_calidad": "100% de valores faltantes - NO USAR para análisis de valores",
+    "uso": "Análisis de precios, cálculo de valores totales (NO DISPONIBLE actualmente)"
+  },
+  "classificationID": {
+    "descripcion": "Identificador numérico de la clasificación del producto/servicio según el esquema de clasificación",
+    "tipo_ocds": "Classification",
+    "etapa": "Tender, Award, Contract",
+    "tipo_dato": "Integer",
+    "uso": "Agrupar compras por tipo de producto/servicio"
+  },
+  "schemeClassification": {
+    "descripcion": "Esquema o estándar de clasificación utilizado. Valores: UNSPSC, CPV, etc.",
+    "tipo_ocds": "Classification",
+    "etapa": "Tender, Award, Contract",
+    "uso": "Identificar el estándar de clasificación"
+  },
+  "descriptionClassification": {
+    "descripcion": "Descripción textual de la categoría de clasificación del producto/servicio según el esquema utilizado",
+    "tipo_ocds": "Classification",
+    "etapa": "Tender, Award, Contract",
+    "uso": "Identificación legible de categorías de productos/servicios"
+  }
+}

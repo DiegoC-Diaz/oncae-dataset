@@ -1,0 +1,48 @@
+================================================================================
+REPORTE DE ANÁLISIS EXPLORATORIO DE DATOS - ONCAE
+================================================================================
+
+Fecha de análisis: 2025-12-11 07:38:54
+
+DIMENSIONES:
+  - Filas: 46,064
+  - Columnas: 29
+
+COLUMNAS:
+    1. tenderID
+    2. awardsID
+    3. tenderStatus
+    4. dateCompra
+    5. itemQuantityCompra
+    6. descriptionItemCompra
+    7. priceItemCompra
+    8. buyerID
+    9. nameBuyer
+   10. procurementMethod
+   11. procurementMethodDetails
+   12. descriptionItem
+   13. quantityItem
+   14. unitItem
+   15. itemID
+   16. enquiryStartDate
+   17. enquiryEndDate
+   18. tenderEndDate
+   19. tenderStartDate
+   20. classificationID
+   21. schemeClassification
+   22. descriptionClassification
+   23. nameProcuringEntity
+   24. idUnidadBuyer
+   25. nameUnidadBuyer
+   26. idSupplier
+   27. nameSupplier
+   28. idCompra
+   29. ocidCompra
+
+TIPOS DE DATOS:
+  - object: 25 columnas
+  - int64: 3 columnas
+  - float64: 1 columnas
+
+VALORES FALTANTES:
+  No hay valores faltantes
